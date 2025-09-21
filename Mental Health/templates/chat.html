@@ -1,0 +1,905 @@
+{% extends "base.html" %}
+
+{% block title %}Your Mental Wellness Companion - Mindful Moments{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-5 pt-4">
+    <div class="row h-100">
+        <!-- Main Chat Interface -->
+        <div class="col-lg-8">
+            <div class="card shadow-lg border-0 h-100">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-comments"></i>
+                        Your Mental Wellness Companion
+                    </h4>
+                    <div class="d-flex align-items-center">
+                        <span class="badge bg-success me-2" id="statusIndicator">
+                            <i class="fas fa-circle"></i> Online
+                        </span>
+                        <button class="btn btn-outline-light btn-sm" onclick="clearChat()">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0 d-flex flex-column" style="height: 600px;">
+                    <!-- Chat Messages -->
+                    <div id="chatMessages" class="flex-grow-1 p-3 overflow-auto" style="max-height: 500px;">
+                        <!-- Welcome Message -->
+                        <div class="message bot-message mb-3">
+                            <div class="d-flex align-items-start">
+                                <div class="avatar me-3">
+                                    <i class="fas fa-heart text-primary fa-2x"></i>
+                                </div>
+                                <div class="message-content">
+                                    <div class="message-bubble bg-light p-3 rounded">
+                                        <p class="mb-2">Hello! I'm here to support you through whatever you're feeling right now. You can share your thoughts, feelings, or just talk about what's on your mind. I'm here to listen without judgment and help guide you through difficult moments.</p>
+                                        <p class="mb-0">How are you feeling today? What would you like to talk about?</p>
+                                    </div>
+                                    <small class="text-muted">Just now</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Typing Indicator -->
+                    <div id="typingIndicator" class="p-3" style="display: none;">
+                        <div class="d-flex align-items-center">
+                            <div class="avatar me-3">
+                                <i class="fas fa-heart text-primary fa-2x"></i>
+                            </div>
+                            <div class="typing-dots">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Message Input with Camera -->
+                    <div class="border-top p-3">
+                        <form id="chatForm" class="d-flex">
+                            <div class="flex-grow-1 me-2">
+                                <textarea 
+                                    id="messageInput" 
+                                    class="form-control" 
+                                    rows="2" 
+                                    placeholder="Share what's on your mind... I'm here to listen and support you."
+                                    style="resize: none;"
+                                ></textarea>
+                            </div>
+                            <div class="d-flex flex-column">
+                                <button type="button" class="btn btn-info mb-1" id="cameraBtn" title="Take a photo for emotion analysis">
+                                    <i class="fas fa-camera"></i>
+                                </button>
+                                <button type="submit" class="btn btn-primary" id="sendBtn">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </form>
+                        <div class="mt-2">
+                            <small class="text-muted">
+                                <i class="fas fa-shield-alt"></i> 
+                                Your conversations are private and secure. I'm here to support you.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sidebar with Emotion Detection and Resources -->
+        <div class="col-lg-4">
+            <!-- Current Emotion Display -->
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-brain"></i>
+                        Current Emotional State
+                    </h6>
+                </div>
+                <div class="card-body text-center">
+                    <div id="currentEmotion" class="mb-3">
+                        <i class="fas fa-question-circle fa-3x text-muted"></i>
+                        <p class="text-muted">No emotion detected yet</p>
+                    </div>
+                    <button class="btn btn-outline-primary btn-sm" onclick="startEmotionDetection()">
+                        <i class="fas fa-camera"></i> Detect Emotion
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-lightbulb"></i>
+                        Quick Support
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-info btn-sm" onclick="document.getElementById('cameraBtn').click()">
+                            <i class="fas fa-camera"></i> Take Photo for Analysis
+                        </button>
+                        <button class="btn btn-outline-success btn-sm" onclick="sendQuickMessage('I need help with anxiety')">
+                            <i class="fas fa-heart"></i> I'm feeling anxious
+                        </button>
+                        <button class="btn btn-outline-warning btn-sm" onclick="sendQuickMessage('I feel sad and lonely')">
+                            <i class="fas fa-heart"></i> I'm feeling sad
+                        </button>
+                        <button class="btn btn-outline-danger btn-sm" onclick="sendQuickMessage('I need someone to talk to')">
+                            <i class="fas fa-heart"></i> I need to talk
+                        </button>
+                        <button class="btn btn-outline-info btn-sm" onclick="sendQuickMessage('I need breathing exercises')">
+                            <i class="fas fa-lungs"></i> Breathing help
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Crisis Resources -->
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-warning text-dark">
+                    <h6 class="mb-0">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Crisis Support
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="small mb-2">If you're in immediate distress:</p>
+                    <div class="d-grid gap-1">
+                        <a href="tel:988" class="btn btn-warning btn-sm">
+                            <i class="fas fa-phone"></i> 988 (Suicide Prevention)
+                        </a>
+                        <a href="tel:1860-2662-345" class="btn btn-warning btn-sm">
+                            <i class="fas fa-phone"></i> Vandrevala Foundation
+                        </a>
+                        <a href="tel:911" class="btn btn-danger btn-sm">
+                            <i class="fas fa-phone"></i> Emergency: 911
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Emotion History -->
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-line"></i>
+                        Your Emotion Journey
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div id="emotionHistory">
+                        <div class="text-center py-3">
+                            <i class="fas fa-chart-line fa-2x text-muted mb-2"></i>
+                            <p class="small text-muted mb-0">No emotion data yet</p>
+                            <p class="small text-muted">Use camera or describe feelings to start tracking</p>
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-info btn-sm" onclick="showEmotionHistory()">
+                            <i class="fas fa-history"></i> View Full History
+                        </button>
+                        <button class="btn btn-outline-success btn-sm" onclick="refreshEmotionHistory()">
+                            <i class="fas fa-sync"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Conversation Summary -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-secondary text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-line"></i>
+                        Session Summary
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div id="sessionSummary">
+                        <p class="small text-muted">Start a conversation to see your session summary</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Camera Modal -->
+<div class="modal fade" id="cameraModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-camera"></i> Emotion Analysis
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <div id="cameraContainer">
+                    <video id="cameraVideo" autoplay muted playsinline class="w-100" style="max-height: 400px; object-fit: cover;">
+                        Your browser does not support the video tag.
+                    </video>
+                    <canvas id="cameraCanvas" class="d-none"></canvas>
+                </div>
+                <div class="mt-3">
+                    <button class="btn btn-primary" id="captureBtn">
+                        <i class="fas fa-camera"></i> Capture & Analyze
+                    </button>
+                    <button class="btn btn-secondary" id="startCameraBtn">
+                        <i class="fas fa-video"></i> Start Camera
+                    </button>
+                </div>
+                <div id="cameraResults" class="mt-3" style="display: none;">
+                    <!-- Emotion analysis results will appear here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Emotion History Modal -->
+<div class="modal fade" id="historyModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-chart-line"></i> Emotion History & Analytics
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="historyContent">
+                    <!-- History content will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const chatMessages = document.getElementById('chatMessages');
+    const messageInput = document.getElementById('messageInput');
+    const chatForm = document.getElementById('chatForm');
+    const sendBtn = document.getElementById('sendBtn');
+    const typingIndicator = document.getElementById('typingIndicator');
+    
+    let isTyping = false;
+    let currentEmotions = null;
+    let cameraStream = null;
+    let cameraModal = null;
+    
+    // Auto-resize textarea
+    messageInput.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = this.scrollHeight + 'px';
+    });
+    
+    // Send message on Enter (but allow Shift+Enter for new lines)
+    messageInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+    
+    // Form submission
+    chatForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        sendMessage();
+    });
+    
+    function sendMessage() {
+        const message = messageInput.value.trim();
+        if (!message) return;
+        
+        // Add user message to chat
+        addMessage(message, 'user');
+        
+        // Clear input
+        messageInput.value = '';
+        messageInput.style.height = 'auto';
+        
+        // Show typing indicator
+        showTypingIndicator();
+        
+        // Send to server
+        sendToServer(message);
+    }
+    
+    function addMessage(content, sender, timestamp = null) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${sender}-message mb-3`;
+        
+        const time = timestamp || new Date().toLocaleTimeString();
+        
+        if (sender === 'user') {
+            messageDiv.innerHTML = `
+                <div class="d-flex align-items-start justify-content-end">
+                    <div class="message-content">
+                        <div class="message-bubble bg-primary text-white p-3 rounded">
+                            <p class="mb-0">${content}</p>
+                        </div>
+                        <small class="text-muted">${time}</small>
+                    </div>
+                    <div class="avatar ms-3">
+                        <i class="fas fa-user text-secondary fa-2x"></i>
+                    </div>
+                </div>
+            `;
+        } else {
+            messageDiv.innerHTML = `
+                <div class="d-flex align-items-start">
+                    <div class="avatar me-3">
+                        <i class="fas fa-heart text-primary fa-2x"></i>
+                    </div>
+                    <div class="message-content">
+                        <div class="message-bubble bg-light p-3 rounded">
+                            <p class="mb-0">${content}</p>
+                        </div>
+                        <small class="text-muted">${time}</small>
+                    </div>
+                </div>
+            `;
+        }
+        
+        chatMessages.appendChild(messageDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    function showTypingIndicator() {
+        typingIndicator.style.display = 'block';
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    function hideTypingIndicator() {
+        typingIndicator.style.display = 'none';
+    }
+    
+    async function sendToServer(message) {
+        try {
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    detected_emotions: currentEmotions,
+                    timestamp: Date.now()
+                })
+            });
+            
+            const data = await response.json();
+            
+            hideTypingIndicator();
+            
+            if (data.success) {
+                addMessage(data.response.message, 'bot');
+                
+                // Update current emotion if provided
+                if (data.detected_emotions) {
+                    updateCurrentEmotion(data.detected_emotions);
+                }
+                
+                // Update session summary
+                updateSessionSummary(data.session_summary);
+                
+                // Update emotion history display
+                updateEmotionHistoryDisplay();
+                
+                // Show resources if provided
+                if (data.response.resources) {
+                    showResources(data.response.resources);
+                }
+                
+                // Show suggested actions if provided
+                if (data.response.suggested_actions) {
+                    showSuggestedActions(data.response.suggested_actions);
+                }
+            } else {
+                addMessage("I'm sorry, I'm having trouble processing your message right now. Please try again.", 'bot');
+            }
+        } catch (error) {
+            hideTypingIndicator();
+            addMessage("I'm sorry, there was an error. Please try again.", 'bot');
+            console.error('Chat error:', error);
+        }
+    }
+    
+    function updateCurrentEmotion(emotions) {
+        const emotionDiv = document.getElementById('currentEmotion');
+        const dominantEmotion = Object.keys(emotions).reduce((a, b) => emotions[a] > emotions[b] ? a : b);
+        const confidence = emotions[dominantEmotion];
+        
+        const emotionEmojis = {
+            'Happiness': '😊',
+            'Sadness': '😢',
+            'Anger': '😠',
+            'Fear': '😨',
+            'Surprise': '😲',
+            'Disgust': '🤢',
+            'Neutral': '😐'
+        };
+        
+        emotionDiv.innerHTML = `
+            <div class="mb-2">
+                <span style="font-size: 2rem;">${emotionEmojis[dominantEmotion] || '😐'}</span>
+            </div>
+            <h6>${dominantEmotion}</h6>
+            <div class="progress" style="height: 8px;">
+                <div class="progress-bar" style="width: ${confidence * 100}%"></div>
+            </div>
+            <small class="text-muted">${(confidence * 100).toFixed(1)}% confidence</small>
+        `;
+        
+        currentEmotions = emotions;
+    }
+    
+    function updateSessionSummary(summary) {
+        const summaryDiv = document.getElementById('sessionSummary');
+        if (summary && summary.total_exchanges > 0) {
+            summaryDiv.innerHTML = `
+                <div class="small">
+                    <p class="mb-1"><strong>Exchanges:</strong> ${summary.total_exchanges}</p>
+                    <p class="mb-1"><strong>Main emotion:</strong> ${summary.most_common_emotion}</p>
+                    <p class="mb-0"><strong>Started:</strong> ${new Date(summary.conversation_started).toLocaleTimeString()}</p>
+                </div>
+            `;
+        }
+    }
+    
+    function showResources(resources) {
+        const resourcesDiv = document.createElement('div');
+        resourcesDiv.className = 'alert alert-warning mt-3';
+        resourcesDiv.innerHTML = `
+            <h6><i class="fas fa-exclamation-triangle"></i> Important Resources:</h6>
+            <ul class="mb-0">
+                ${resources.map(resource => `<li>${resource}</li>`).join('')}
+            </ul>
+        `;
+        
+        chatMessages.appendChild(resourcesDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    function showSuggestedActions(actions) {
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'alert alert-info mt-3';
+        actionsDiv.innerHTML = `
+            <h6><i class="fas fa-lightbulb"></i> Suggested Actions:</h6>
+            <ul class="mb-0">
+                ${actions.map(action => `<li>${action}</li>`).join('')}
+            </ul>
+        `;
+        
+        chatMessages.appendChild(actionsDiv);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    function clearChat() {
+        if (confirm('Are you sure you want to clear the chat? This will start a new conversation.')) {
+            chatMessages.innerHTML = `
+                <div class="message bot-message mb-3">
+                    <div class="d-flex align-items-start">
+                        <div class="avatar me-3">
+                            <i class="fas fa-heart text-primary fa-2x"></i>
+                        </div>
+                        <div class="message-content">
+                            <div class="message-bubble bg-light p-3 rounded">
+                                <p class="mb-0">Hello! I'm here to support you. How are you feeling today?</p>
+                            </div>
+                            <small class="text-muted">Just now</small>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('currentEmotion').innerHTML = `
+                <i class="fas fa-question-circle fa-3x text-muted"></i>
+                <p class="text-muted">No emotion detected yet</p>
+            `;
+            
+            document.getElementById('sessionSummary').innerHTML = `
+                <p class="small text-muted">Start a conversation to see your session summary</p>
+            `;
+            
+            currentEmotions = null;
+        }
+    }
+    
+    function sendQuickMessage(message) {
+        messageInput.value = message;
+        sendMessage();
+    }
+    
+    function startEmotionDetection() {
+        // This would integrate with the real-time emotion detection
+        alert('Emotion detection feature will be integrated with the camera system. For now, you can describe how you\'re feeling in the chat.');
+    }
+    
+    // Camera functionality
+    document.getElementById('cameraBtn').addEventListener('click', function() {
+        cameraModal = new bootstrap.Modal(document.getElementById('cameraModal'));
+        cameraModal.show();
+    });
+    
+    document.getElementById('startCameraBtn').addEventListener('click', startCamera);
+    document.getElementById('captureBtn').addEventListener('click', capturePhoto);
+    
+    async function startCamera() {
+        try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({ 
+                video: { 
+                    width: 640, 
+                    height: 480,
+                    facingMode: 'user'
+                } 
+            });
+            
+            const video = document.getElementById('cameraVideo');
+            video.srcObject = cameraStream;
+            
+            document.getElementById('startCameraBtn').style.display = 'none';
+            document.getElementById('captureBtn').style.display = 'inline-block';
+            
+        } catch (error) {
+            console.error('Error accessing camera:', error);
+            alert('Unable to access camera. Please check permissions.');
+        }
+    }
+    
+    function capturePhoto() {
+        const video = document.getElementById('cameraVideo');
+        const canvas = document.getElementById('cameraCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0);
+        
+        const imageData = canvas.toDataURL('image/jpeg', 0.8);
+        analyzeEmotionFromImage(imageData);
+    }
+    
+    async function analyzeEmotionFromImage(imageData) {
+        try {
+            const response = await fetch('/analyze_frame', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ frame: imageData })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                displayCameraResults(result);
+                
+                // Send emotion data to chatbot
+                const emotionMessage = `I'm feeling ${result.dominant_emotion.toLowerCase()} right now (${(result.confidence * 100).toFixed(1)}% confidence)`;
+                sendToChatbotWithEmotions(emotionMessage, result.emotions);
+            } else {
+                alert('Unable to analyze emotion. Please try again.');
+            }
+        } catch (error) {
+            console.error('Error analyzing emotion:', error);
+            alert('Error analyzing emotion. Please try again.');
+        }
+    }
+    
+    function displayCameraResults(result) {
+        const resultsDiv = document.getElementById('cameraResults');
+        const emotions = result.emotions;
+        const dominantEmotion = result.dominant_emotion;
+        const confidence = result.confidence;
+        
+        const emotionEmojis = {
+            'Happiness': '😊',
+            'Sadness': '😢',
+            'Anger': '😠',
+            'Fear': '😨',
+            'Surprise': '😲',
+            'Disgust': '🤢',
+            'Neutral': '😐'
+        };
+        
+        resultsDiv.innerHTML = `
+            <div class="alert alert-info">
+                <h6><i class="fas fa-brain"></i> Emotion Analysis Results</h6>
+                <div class="text-center mb-3">
+                    <span style="font-size: 3rem;">${emotionEmojis[dominantEmotion] || '😐'}</span>
+                    <h5>${dominantEmotion}</h5>
+                    <div class="progress mb-2" style="height: 20px;">
+                        <div class="progress-bar" style="width: ${confidence * 100}%">
+                            ${(confidence * 100).toFixed(1)}% confidence
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    ${Object.entries(emotions).map(([emotion, score]) => `
+                        <div class="col-6 mb-2">
+                            <small>${emotion}: ${(score * 100).toFixed(1)}%</small>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar" style="width: ${score * 100}%"></div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+        
+        resultsDiv.style.display = 'block';
+        
+        // Update current emotion display
+        updateCurrentEmotion(emotions);
+    }
+    
+    async function sendToChatbotWithEmotions(message, emotions) {
+        try {
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: message,
+                    detected_emotions: emotions,
+                    timestamp: Date.now()
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                // Add bot response to chat
+                addMessage(data.response.message, 'bot');
+                
+                // Update session summary
+                updateSessionSummary(data.session_summary);
+                
+                // Update emotion history display
+                updateEmotionHistoryDisplay();
+                
+                // Close camera modal
+                if (cameraModal) {
+                    cameraModal.hide();
+                }
+                
+                // Stop camera
+                if (cameraStream) {
+                    cameraStream.getTracks().forEach(track => track.stop());
+                    cameraStream = null;
+                }
+            }
+        } catch (error) {
+            console.error('Error sending to chatbot:', error);
+        }
+    }
+    
+    function showEmotionHistory() {
+        const historyModal = new bootstrap.Modal(document.getElementById('historyModal'));
+        loadEmotionHistory();
+        historyModal.show();
+    }
+    
+    async function loadEmotionHistory() {
+        try {
+            const response = await fetch('/api/emotion_history');
+            const data = await response.json();
+            
+            if (data.success) {
+                displayEmotionHistory(data.history);
+            }
+        } catch (error) {
+            console.error('Error loading emotion history:', error);
+        }
+    }
+    
+    function displayEmotionHistory(history) {
+        const historyContent = document.getElementById('historyContent');
+        
+        if (history.length === 0) {
+            historyContent.innerHTML = `
+                <div class="text-center py-5">
+                    <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No emotion data available</h5>
+                    <p class="text-muted">Use the camera or describe your feelings to start tracking your emotions.</p>
+                </div>
+            `;
+            return;
+        }
+        
+        const emotionEmojis = {
+            'Happiness': '😊',
+            'Sadness': '😢',
+            'Anger': '😠',
+            'Fear': '😨',
+            'Surprise': '😲',
+            'Disgust': '🤢',
+            'Neutral': '😐'
+        };
+        
+        historyContent.innerHTML = `
+            <div class="row">
+                <div class="col-12">
+                    <h6>Recent Emotion Analysis</h6>
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Emotion</th>
+                                    <th>Confidence</th>
+                                    <th>Source</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${history.slice(-10).reverse().map(entry => `
+                                    <tr>
+                                        <td>${new Date(entry.timestamp).toLocaleString()}</td>
+                                        <td>
+                                            <span class="badge bg-primary">
+                                                ${emotionEmojis[entry.dominant_emotion] || '😐'} ${entry.dominant_emotion}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="progress" style="height: 20px;">
+                                                <div class="progress-bar" style="width: ${entry.confidence * 100}%">
+                                                    ${(entry.confidence * 100).toFixed(1)}%
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-${entry.source === 'realtime' ? 'success' : entry.source === 'batch' ? 'warning' : 'info'}">
+                                                ${entry.source}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    // Load initial emotion history
+    loadEmotionHistory();
+    
+    // Function to refresh emotion history
+    function refreshEmotionHistory() {
+        loadEmotionHistory();
+        updateEmotionHistoryDisplay();
+    }
+    
+    // Function to update emotion history display in sidebar
+    function updateEmotionHistoryDisplay() {
+        fetch('/api/emotion_history')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.history.length > 0) {
+                    const recentEmotions = data.history.slice(-3).reverse();
+                    const emotionEmojis = {
+                        'Happiness': '😊',
+                        'Sadness': '😢',
+                        'Anger': '😠',
+                        'Fear': '😨',
+                        'Surprise': '😲',
+                        'Disgust': '🤢',
+                        'Neutral': '😐'
+                    };
+                    
+                    const historyHtml = recentEmotions.map(entry => `
+                        <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
+                            <div>
+                                <span class="fs-4">${emotionEmojis[entry.dominant_emotion] || '😐'}</span>
+                                <small class="ms-2">${entry.dominant_emotion}</small>
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted">${new Date(entry.timestamp).toLocaleTimeString()}</small>
+                                <div class="progress" style="height: 4px; width: 60px;">
+                                    <div class="progress-bar" style="width: ${entry.confidence * 100}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    document.getElementById('emotionHistory').innerHTML = historyHtml;
+                } else {
+                    document.getElementById('emotionHistory').innerHTML = `
+                        <div class="text-center py-3">
+                            <i class="fas fa-chart-line fa-2x text-muted mb-2"></i>
+                            <p class="small text-muted mb-0">No emotion data yet</p>
+                            <p class="small text-muted">Use camera or describe feelings to start tracking</p>
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('Error loading emotion history:', error);
+            });
+    }
+    
+    // Make functions global
+    window.clearChat = clearChat;
+    window.sendQuickMessage = sendQuickMessage;
+    window.startEmotionDetection = startEmotionDetection;
+    window.showEmotionHistory = showEmotionHistory;
+    window.refreshEmotionHistory = refreshEmotionHistory;
+});
+</script>
+
+<style>
+.message-bubble {
+    max-width: 80%;
+    word-wrap: break-word;
+}
+
+.avatar {
+    flex-shrink: 0;
+}
+
+.typing-dots {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.typing-dots span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #6c757d;
+    animation: typing 1.4s infinite ease-in-out;
+}
+
+.typing-dots span:nth-child(1) {
+    animation-delay: -0.32s;
+}
+
+.typing-dots span:nth-child(2) {
+    animation-delay: -0.16s;
+}
+
+@keyframes typing {
+    0%, 80%, 100% {
+        transform: scale(0);
+        opacity: 0.5;
+    }
+    40% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+#chatMessages {
+    scrollbar-width: thin;
+    scrollbar-color: #dee2e6 #f8f9fa;
+}
+
+#chatMessages::-webkit-scrollbar {
+    width: 6px;
+}
+
+#chatMessages::-webkit-scrollbar-track {
+    background: #f8f9fa;
+}
+
+#chatMessages::-webkit-scrollbar-thumb {
+    background: #dee2e6;
+    border-radius: 3px;
+}
+
+#chatMessages::-webkit-scrollbar-thumb:hover {
+    background: #adb5bd;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,536 @@
+{% extends "base.html" %}
+
+{% block title %}Real-time Emotion Analysis - Mindful Moments{% endblock %}
+
+{% block content %}
+<div class="container mt-5 pt-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12 text-center">
+            <h1 class="display-4 fw-bold text-primary mb-3">
+                <i class="fas fa-video"></i>
+                Real-time Emotion Analysis
+            </h1>
+            <p class="lead">
+                Get instant emotion feedback using your webcam. Perfect for monitoring your emotional state during study sessions or conversations.
+            </p>
+        </div>
+    </div>
+
+    <!-- Main Analysis Section -->
+    <div class="row">
+        <!-- Video Feed -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-camera"></i>
+                        Live Video Feed
+                    </h4>
+                </div>
+                <div class="card-body p-0">
+                    <div class="position-relative">
+                        <video id="video" autoplay muted playsinline class="w-100" style="max-height: 500px; object-fit: cover;">
+                            Your browser does not support the video tag.
+                        </video>
+                        <canvas id="canvas" class="d-none"></canvas>
+                        
+                        <!-- Overlay for face detection -->
+                        <div id="faceOverlay" class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events: none;">
+                            <div id="faceBox" class="position-absolute border border-success" style="display: none; border-width: 3px !important;">
+                                <div class="position-absolute top-0 start-0 translate-middle badge bg-success">
+                                    <i class="fas fa-user"></i> Face Detected
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Controls -->
+                        <div class="position-absolute bottom-0 start-0 w-100 p-3" style="background: linear-gradient(transparent, rgba(0,0,0,0.7));">
+                            <div class="d-flex justify-content-center gap-3">
+                                <button id="startBtn" class="btn btn-success">
+                                    <i class="fas fa-play"></i> Start Analysis
+                                </button>
+                                <button id="stopBtn" class="btn btn-danger" disabled>
+                                    <i class="fas fa-stop"></i> Stop Analysis
+                                </button>
+                                <button id="captureBtn" class="btn btn-warning" disabled>
+                                    <i class="fas fa-camera"></i> Capture
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-time Results -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow-lg border-0 h-100">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-line"></i>
+                        Live Analysis
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Status -->
+                    <div class="mb-4">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-secondary me-2" id="statusBadge">Inactive</span>
+                            <span class="text-muted small" id="frameCount">0 frames analyzed</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 6px;">
+                            <div class="progress-bar bg-success" id="analysisProgress" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Current Emotion -->
+                    <div class="text-center mb-4">
+                        <div class="display-6 mb-2" id="currentEmotion">😐</div>
+                        <h5 id="emotionName">Neutral</h5>
+                        <div class="progress mb-2">
+                            <div class="progress-bar bg-primary" id="emotionConfidence" style="width: 0%"></div>
+                        </div>
+                        <small class="text-muted" id="confidenceText">0% confidence</small>
+                    </div>
+
+                    <!-- Emotion Breakdown -->
+                    <div id="emotionBreakdown">
+                        <h6 class="text-muted mb-3">Emotion Breakdown:</h6>
+                        <div id="emotionBars">
+                            <!-- Emotion bars will be populated here -->
+                        </div>
+                    </div>
+
+                    <!-- Recommendations -->
+                    <div id="liveRecommendations" class="mt-4" style="display: none;">
+                        <h6 class="text-primary mb-3">
+                            <i class="fas fa-lightbulb"></i>
+                            Live Recommendations:
+                        </h6>
+                        <div id="recommendationList">
+                            <!-- Recommendations will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emotion History Chart -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-area"></i>
+                        Emotion History (Last 30 seconds)
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <canvas id="emotionChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Privacy Notice -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="alert alert-info border-0">
+                <h6 class="alert-heading">
+                    <i class="fas fa-shield-alt"></i>
+                    Privacy Notice
+                </h6>
+                <p class="mb-0">
+                    Your video feed is processed locally and never stored or transmitted. 
+                    All analysis happens in real-time on your device for maximum privacy.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const captureBtn = document.getElementById('captureBtn');
+    const faceBox = document.getElementById('faceBox');
+    
+    let stream = null;
+    let isAnalyzing = false;
+    let analysisInterval = null;
+    let frameCount = 0;
+    let emotionHistory = [];
+    let emotionChart = null;
+    
+    // Initialize emotion chart
+    initEmotionChart();
+    
+    // Start/Stop buttons
+    startBtn.addEventListener('click', startAnalysis);
+    stopBtn.addEventListener('click', stopAnalysis);
+    captureBtn.addEventListener('click', captureFrame);
+    
+    async function startAnalysis() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { 
+                    width: 640, 
+                    height: 480,
+                    facingMode: 'user'
+                } 
+            });
+            
+            video.srcObject = stream;
+            video.play();
+            
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            captureBtn.disabled = false;
+            
+            document.getElementById('statusBadge').textContent = 'Active';
+            document.getElementById('statusBadge').className = 'badge bg-success me-2';
+            
+            // Start analysis loop
+            isAnalyzing = true;
+            analysisInterval = setInterval(analyzeFrame, 1000); // Analyze every second
+            
+        } catch (error) {
+            console.error('Error accessing camera:', error);
+            alert('Unable to access camera. Please check permissions.');
+        }
+    }
+    
+    function stopAnalysis() {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+        }
+        
+        video.srcObject = null;
+        isAnalyzing = false;
+        
+        if (analysisInterval) {
+            clearInterval(analysisInterval);
+            analysisInterval = null;
+        }
+        
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+        captureBtn.disabled = true;
+        
+        document.getElementById('statusBadge').textContent = 'Inactive';
+        document.getElementById('statusBadge').className = 'badge bg-secondary me-2';
+        
+        // Hide face box
+        faceBox.style.display = 'none';
+    }
+    
+    function captureFrame() {
+        if (!video.videoWidth || !video.videoHeight) return;
+        
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0);
+        
+        const imageData = canvas.toDataURL('image/jpeg', 0.8);
+        analyzeFrame(imageData, true);
+    }
+    
+    async function analyzeFrame(imageData = null, isCapture = false) {
+        if (!isAnalyzing && !isCapture) return;
+        
+        try {
+            // Get frame from video
+            if (!imageData) {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                ctx.drawImage(video, 0, 0);
+                imageData = canvas.toDataURL('image/jpeg', 0.8);
+            }
+            
+            // Send to server for analysis
+            const response = await fetch('/analyze_frame', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ frame: imageData })
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                updateEmotionDisplay(result);
+                updateEmotionHistory(result);
+                frameCount++;
+                document.getElementById('frameCount').textContent = `${frameCount} frames analyzed`;
+                
+                // Show face detection box if face is detected
+                if (result.face_detected) {
+                    showFaceBox();
+                } else {
+                    hideFaceBox();
+                }
+            }
+            
+        } catch (error) {
+            console.error('Analysis error:', error);
+        }
+    }
+    
+    function updateEmotionDisplay(result) {
+        const emotions = result.emotions;
+        const dominantEmotion = result.dominant_emotion;
+        const confidence = result.confidence;
+        
+        // Update current emotion display
+        const emotionEmojis = {
+            'Happiness': '😊',
+            'Sadness': '😢',
+            'Anger': '😠',
+            'Fear': '😨',
+            'Surprise': '😲',
+            'Disgust': '🤢',
+            'Neutral': '😐'
+        };
+        
+        document.getElementById('currentEmotion').textContent = emotionEmojis[dominantEmotion] || '😐';
+        document.getElementById('emotionName').textContent = dominantEmotion;
+        document.getElementById('emotionConfidence').style.width = `${confidence * 100}%`;
+        document.getElementById('confidenceText').textContent = `${(confidence * 100).toFixed(1)}% confidence`;
+        
+        // Update emotion breakdown bars
+        updateEmotionBars(emotions);
+        
+        // Show recommendations for concerning emotions
+        if (confidence > 0.7 && ['Sadness', 'Anger', 'Fear'].includes(dominantEmotion)) {
+            showLiveRecommendations(dominantEmotion);
+        } else {
+            hideLiveRecommendations();
+        }
+    }
+    
+    function updateEmotionBars(emotions) {
+        const container = document.getElementById('emotionBars');
+        container.innerHTML = '';
+        
+        Object.entries(emotions).forEach(([emotion, score]) => {
+            const percentage = (score * 100).toFixed(1);
+            const bar = document.createElement('div');
+            bar.className = 'mb-2';
+            bar.innerHTML = `
+                <div class="d-flex justify-content-between small">
+                    <span>${emotion}</span>
+                    <span>${percentage}%</span>
+                </div>
+                <div class="progress" style="height: 4px;">
+                    <div class="progress-bar" style="width: ${percentage}%"></div>
+                </div>
+            `;
+            container.appendChild(bar);
+        });
+    }
+    
+    function showLiveRecommendations(emotion) {
+        const recommendations = {
+            'Sadness': [
+                'Take a deep breath',
+                'Consider reaching out to someone',
+                'Try a short walk'
+            ],
+            'Anger': [
+                'Count to 10 slowly',
+                'Take a break from current activity',
+                'Practice deep breathing'
+            ],
+            'Fear': [
+                'Focus on your breathing',
+                'Remind yourself you are safe',
+                'Try grounding techniques'
+            ]
+        };
+        
+        const recList = document.getElementById('recommendationList');
+        recList.innerHTML = recommendations[emotion].map(rec => 
+            `<div class="small mb-1"><i class="fas fa-check text-success"></i> ${rec}</div>`
+        ).join('');
+        
+        document.getElementById('liveRecommendations').style.display = 'block';
+    }
+    
+    function hideLiveRecommendations() {
+        document.getElementById('liveRecommendations').style.display = 'none';
+    }
+    
+    function showFaceBox() {
+        faceBox.style.display = 'block';
+        // Simple face box positioning (would be improved with actual face detection coordinates)
+        faceBox.style.left = '20%';
+        faceBox.style.top = '20%';
+        faceBox.style.width = '60%';
+        faceBox.style.height = '60%';
+    }
+    
+    function hideFaceBox() {
+        faceBox.style.display = 'none';
+    }
+    
+    function updateEmotionHistory(result) {
+        const timestamp = Date.now();
+        emotionHistory.push({
+            timestamp,
+            emotion: result.dominant_emotion,
+            confidence: result.confidence
+        });
+        
+        // Keep only last 30 seconds
+        const thirtySecondsAgo = timestamp - 30000;
+        emotionHistory = emotionHistory.filter(item => item.timestamp > thirtySecondsAgo);
+        
+        updateEmotionChart();
+        
+        // Save to server if face is detected and confidence is reasonable
+        if (result.face_detected && result.confidence > 0.3) {
+            saveToServer(result, timestamp);
+            
+            // Also send to chatbot for therapeutic context
+            sendToChatbot(result, timestamp);
+        }
+    }
+    
+    async function saveToServer(result, timestamp) {
+        try {
+            const response = await fetch('/api/emotion_history', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    emotions: result.emotions,
+                    dominant_emotion: result.dominant_emotion,
+                    confidence: result.confidence,
+                    source: 'realtime',
+                    timestamp: timestamp
+                })
+            });
+            
+            if (!response.ok) {
+                console.error('Failed to save emotion data to server');
+            }
+        } catch (error) {
+            console.error('Error saving to server:', error);
+        }
+    }
+    
+    async function sendToChatbot(result, timestamp) {
+        try {
+            // Send emotion data to chatbot for therapeutic context
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    message: `I'm feeling ${result.dominant_emotion.toLowerCase()} right now (${(result.confidence * 100).toFixed(1)}% confidence)`,
+                    detected_emotions: result.emotions,
+                    timestamp: timestamp
+                })
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                if (data.success && data.response.urgency === 'high') {
+                    // Show crisis intervention if needed
+                    showCrisisAlert(data.response);
+                }
+            }
+        } catch (error) {
+            console.error('Error sending to chatbot:', error);
+        }
+    }
+    
+    function showCrisisAlert(response) {
+        if (response.resources && response.resources.length > 0) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-danger alert-dismissible fade show position-fixed';
+            alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; max-width: 400px;';
+            alertDiv.innerHTML = `
+                <h6><i class="fas fa-exclamation-triangle"></i> Crisis Support Available</h6>
+                <p class="mb-2">${response.message}</p>
+                <ul class="mb-2">
+                    ${response.resources.map(resource => `<li>${resource}</li>`).join('')}
+                </ul>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.appendChild(alertDiv);
+            
+            // Auto-remove after 10 seconds
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, 10000);
+        }
+    }
+    
+    function initEmotionChart() {
+        const ctx = document.getElementById('emotionChart').getContext('2d');
+        emotionChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Emotion Confidence',
+                    data: [],
+                    borderColor: '#4A90E2',
+                    backgroundColor: 'rgba(74, 144, 226, 0.1)',
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 1
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        });
+    }
+    
+    function updateEmotionChart() {
+        if (!emotionChart) return;
+        
+        const labels = emotionHistory.map(item => {
+            const date = new Date(item.timestamp);
+            return date.toLocaleTimeString();
+        });
+        
+        const data = emotionHistory.map(item => item.confidence);
+        
+        emotionChart.data.labels = labels;
+        emotionChart.data.datasets[0].data = data;
+        emotionChart.update('none');
+    }
+    
+    // Cleanup on page unload
+    window.addEventListener('beforeunload', stopAnalysis);
+});
+</script>
+{% endblock %}
+

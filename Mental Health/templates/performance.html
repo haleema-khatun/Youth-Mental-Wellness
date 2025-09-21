@@ -1,0 +1,486 @@
+{% extends "base.html" %}
+
+{% block title %}Performance Monitoring - Mindful Moments{% endblock %}
+
+{% block content %}
+<div class="container mt-5 pt-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12 text-center">
+            <h1 class="display-4 fw-bold text-primary mb-3">
+                <i class="fas fa-tachometer-alt"></i>
+                Performance Monitoring
+            </h1>
+            <p class="lead">
+                Monitor the performance of emotion detection models and system metrics in real-time.
+            </p>
+        </div>
+    </div>
+
+    <!-- Control Panel -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h5 class="mb-3">
+                                <i class="fas fa-cog"></i>
+                                Monitoring Controls
+                            </h5>
+                            <div class="btn-group" role="group">
+                                <button class="btn btn-outline-primary btn-sm" onclick="refreshStats()">
+                                    <i class="fas fa-sync"></i> Refresh
+                                </button>
+                                <button class="btn btn-outline-warning btn-sm" onclick="resetStats()">
+                                    <i class="fas fa-undo"></i> Reset Stats
+                                </button>
+                                <button class="btn btn-outline-success btn-sm" onclick="toggleAutoRefresh()">
+                                    <i class="fas fa-play" id="autoRefreshIcon"></i> 
+                                    <span id="autoRefreshText">Auto Refresh</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="autoRefreshToggle">
+                                <label class="form-check-label" for="autoRefreshToggle">
+                                    Auto refresh every 5 seconds
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Overview Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-chart-line fa-2x text-primary mb-2"></i>
+                    <h4 class="text-primary" id="totalAnalyses">0</h4>
+                    <p class="text-muted mb-0">Total Analyses</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-clock fa-2x text-success mb-2"></i>
+                    <h4 class="text-success" id="avgAnalysisTime">0ms</h4>
+                    <p class="text-muted mb-0">Avg Analysis Time</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-memory fa-2x text-info mb-2"></i>
+                    <h4 class="text-info" id="cacheHitRate">0%</h4>
+                    <p class="text-muted mb-0">Cache Hit Rate</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-server fa-2x text-warning mb-2"></i>
+                    <h4 class="text-warning" id="systemStatus">Healthy</h4>
+                    <p class="text-muted mb-0">System Status</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Performance Metrics -->
+    <div class="row mb-4">
+        <!-- Model Performance Chart -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-bar"></i>
+                        Model Performance Over Time
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <canvas id="performanceChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Model Comparison -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-balance-scale"></i>
+                        Model Comparison
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div id="modelComparison">
+                        <!-- Model comparison will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Statistics Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-table"></i>
+                        Detailed Performance Statistics
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="performanceTable">
+                            <thead>
+                                <tr>
+                                    <th>Metric</th>
+                                    <th>Value</th>
+                                    <th>Description</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="performanceTableBody">
+                                <!-- Table rows will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Information -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0">
+                        <i class="fas fa-info-circle"></i>
+                        System Information
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Environment</h6>
+                            <ul class="list-unstyled">
+                                <li><strong>Backend:</strong> <span id="currentBackend">-</span></li>
+                                <li><strong>Ensemble Mode:</strong> <span id="ensembleMode">-</span></li>
+                                <li><strong>Max File Size:</strong> <span id="maxFileSize">-</span></li>
+                                <li><strong>Max Batch Files:</strong> <span id="maxBatchFiles">-</span></li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Model Status</h6>
+                            <ul class="list-unstyled" id="modelStatus">
+                                <!-- Model status will be populated here -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let performanceChart = null;
+    let autoRefreshInterval = null;
+    let performanceHistory = [];
+    
+    // Initialize chart
+    initPerformanceChart();
+    
+    // Load initial data
+    refreshStats();
+    
+    // Auto refresh toggle
+    document.getElementById('autoRefreshToggle').addEventListener('change', function() {
+        toggleAutoRefresh();
+    });
+    
+    function initPerformanceChart() {
+        const ctx = document.getElementById('performanceChart').getContext('2d');
+        performanceChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'Analysis Time (ms)',
+                        data: [],
+                        borderColor: '#4A90E2',
+                        backgroundColor: 'rgba(74, 144, 226, 0.1)',
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Cache Hit Rate (%)',
+                        data: [],
+                        borderColor: '#28a745',
+                        backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                        tension: 0.4,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Analysis Time (ms)'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Cache Hit Rate (%)'
+                        },
+                        grid: {
+                            drawOnChartArea: false,
+                        },
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                }
+            }
+        });
+    }
+    
+    async function refreshStats() {
+        try {
+            const response = await fetch('/api/performance');
+            const data = await response.json();
+            
+            if (data.success) {
+                updatePerformanceDisplay(data.performance_stats);
+                updatePerformanceChart(data.performance_stats);
+                updateModelComparison(data.performance_stats);
+                updatePerformanceTable(data.performance_stats);
+                updateSystemInfo();
+            } else {
+                console.error('Failed to load performance stats:', data.error);
+            }
+        } catch (error) {
+            console.error('Error loading performance stats:', error);
+        }
+    }
+    
+    function updatePerformanceDisplay(stats) {
+        document.getElementById('totalAnalyses').textContent = stats.total_analyses || 0;
+        document.getElementById('avgAnalysisTime').textContent = 
+            Math.round((stats.avg_analysis_time || 0) * 1000) + 'ms';
+        document.getElementById('cacheHitRate').textContent = 
+            Math.round((stats.cache_hit_rate || 0) * 100) + '%';
+        
+        // Update system status based on performance
+        const avgTime = stats.avg_analysis_time || 0;
+        let status = 'Healthy';
+        let statusClass = 'text-warning';
+        
+        if (avgTime < 1.0) {
+            status = 'Excellent';
+            statusClass = 'text-success';
+        } else if (avgTime < 3.0) {
+            status = 'Good';
+            statusClass = 'text-info';
+        } else if (avgTime < 5.0) {
+            status = 'Fair';
+            statusClass = 'text-warning';
+        } else {
+            status = 'Poor';
+            statusClass = 'text-danger';
+        }
+        
+        document.getElementById('systemStatus').textContent = status;
+        document.getElementById('systemStatus').className = statusClass;
+    }
+    
+    function updatePerformanceChart(stats) {
+        const now = new Date().toLocaleTimeString();
+        
+        // Add current data point
+        performanceHistory.push({
+            timestamp: now,
+            analysisTime: (stats.avg_analysis_time || 0) * 1000,
+            cacheHitRate: (stats.cache_hit_rate || 0) * 100
+        });
+        
+        // Keep only last 20 data points
+        if (performanceHistory.length > 20) {
+            performanceHistory = performanceHistory.slice(-20);
+        }
+        
+        // Update chart
+        performanceChart.data.labels = performanceHistory.map(h => h.timestamp);
+        performanceChart.data.datasets[0].data = performanceHistory.map(h => h.analysisTime);
+        performanceChart.data.datasets[1].data = performanceHistory.map(h => h.cacheHitRate);
+        performanceChart.update('none');
+    }
+    
+    function updateModelComparison(stats) {
+        const modelTimes = stats.model_times || {};
+        const comparisonDiv = document.getElementById('modelComparison');
+        
+        if (Object.keys(modelTimes).length === 0) {
+            comparisonDiv.innerHTML = '<p class="text-muted">No model performance data available</p>';
+            return;
+        }
+        
+        comparisonDiv.innerHTML = Object.entries(modelTimes).map(([model, time]) => {
+            const timeMs = Math.round(time * 1000);
+            let statusClass = 'text-success';
+            if (time > 2.0) statusClass = 'text-warning';
+            if (time > 5.0) statusClass = 'text-danger';
+            
+            return `
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold">${model}</span>
+                    <span class="${statusClass}">${timeMs}ms</span>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    function updatePerformanceTable(stats) {
+        const tbody = document.getElementById('performanceTableBody');
+        
+        const metrics = [
+            {
+                name: 'Total Analyses',
+                value: stats.total_analyses || 0,
+                description: 'Total number of emotion analyses performed',
+                status: stats.total_analyses > 0 ? 'success' : 'secondary'
+            },
+            {
+                name: 'Average Analysis Time',
+                value: Math.round((stats.avg_analysis_time || 0) * 1000) + 'ms',
+                description: 'Average time taken for emotion analysis',
+                status: (stats.avg_analysis_time || 0) < 2.0 ? 'success' : 
+                       (stats.avg_analysis_time || 0) < 5.0 ? 'warning' : 'danger'
+            },
+            {
+                name: 'Cache Hit Rate',
+                value: Math.round((stats.cache_hit_rate || 0) * 100) + '%',
+                description: 'Percentage of cache hits vs misses',
+                status: (stats.cache_hit_rate || 0) > 0.8 ? 'success' : 
+                       (stats.cache_hit_rate || 0) > 0.5 ? 'warning' : 'danger'
+            },
+            {
+                name: 'Total Processing Time',
+                value: Math.round((stats.total_time || 0) * 1000) + 'ms',
+                description: 'Total time spent on all analyses',
+                status: 'info'
+            }
+        ];
+        
+        tbody.innerHTML = metrics.map(metric => `
+            <tr>
+                <td class="fw-bold">${metric.name}</td>
+                <td>${metric.value}</td>
+                <td class="text-muted">${metric.description}</td>
+                <td>
+                    <span class="badge bg-${metric.status}">
+                        ${metric.status.charAt(0).toUpperCase() + metric.status.slice(1)}
+                    </span>
+                </td>
+            </tr>
+        `).join('');
+    }
+    
+    function updateSystemInfo() {
+        // Update environment info (these would come from environment variables in a real app)
+        document.getElementById('currentBackend').textContent = 'DeepFace';
+        document.getElementById('ensembleMode').textContent = 'Disabled';
+        document.getElementById('maxFileSize').textContent = '16MB';
+        document.getElementById('maxBatchFiles').textContent = '10';
+        
+        // Update model status
+        const modelStatusDiv = document.getElementById('modelStatus');
+        const models = [
+            { name: 'DeepFace', status: 'active', color: 'success' },
+            { name: 'FER', status: 'ready', color: 'info' },
+            { name: 'HuggingFace', status: 'disabled', color: 'secondary' }
+        ];
+        
+        modelStatusDiv.innerHTML = models.map(model => `
+            <li>
+                <span class="badge bg-${model.color} me-2">${model.status}</span>
+                ${model.name}
+            </li>
+        `).join('');
+    }
+    
+    async function resetStats() {
+        if (confirm('Are you sure you want to reset all performance statistics?')) {
+            try {
+                const response = await fetch('/api/performance/reset', {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Performance statistics reset successfully');
+                    refreshStats();
+                } else {
+                    alert('Failed to reset statistics: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error resetting statistics: ' + error.message);
+            }
+        }
+    }
+    
+    function toggleAutoRefresh() {
+        const toggle = document.getElementById('autoRefreshToggle');
+        const icon = document.getElementById('autoRefreshIcon');
+        const text = document.getElementById('autoRefreshText');
+        
+        if (toggle.checked) {
+            autoRefreshInterval = setInterval(refreshStats, 5000);
+            icon.className = 'fas fa-pause';
+            text.textContent = 'Auto Refresh (ON)';
+        } else {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+            icon.className = 'fas fa-play';
+            text.textContent = 'Auto Refresh';
+        }
+    }
+    
+    // Make functions global
+    window.refreshStats = refreshStats;
+    window.resetStats = resetStats;
+    window.toggleAutoRefresh = toggleAutoRefresh;
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,406 @@
+{% extends "base.html" %}
+
+{% block title %}Mindful Moments - Emotion Detection & Wellness Support{% endblock %}
+
+{% block content %}
+<div class="container mt-5 pt-4">
+    <!-- Hero Section -->
+    <div class="row align-items-center min-vh-50">
+        <div class="col-lg-6">
+            <h1 class="display-4 fw-bold text-primary mb-4">
+                Your Mental Wellness Companion
+            </h1>
+            <p class="lead mb-4">
+                A safe, private space to understand your emotions and get personalized wellness support. 
+                Designed specifically for Indian youth facing academic and social pressures.
+            </p>
+            <div class="d-flex gap-3 mb-4">
+                <span class="badge bg-success">
+                    <i class="fas fa-shield-alt"></i> Privacy First
+                </span>
+                <span class="badge bg-info">
+                    <i class="fas fa-brain"></i> AI-Powered
+                </span>
+                <span class="badge bg-warning">
+                    <i class="fas fa-heart"></i> Culturally Sensitive
+                </span>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="text-center">
+                <i class="fas fa-user-circle display-1 text-muted mb-3"></i>
+                <p class="text-muted">Upload your selfie to get started</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Section -->
+    <div class="row justify-content-center mt-5">
+        <div class="col-lg-8">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white text-center">
+                    <h3 class="mb-0">
+                        <i class="fas fa-camera"></i>
+                        Emotion Analysis
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Upload Form -->
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <div class="mb-4">
+                            <label for="fileInput" class="form-label fw-bold">
+                                Upload Image or Video
+                            </label>
+                            <div class="upload-area border-2 border-dashed border-primary rounded p-4 text-center" 
+                                 id="uploadArea">
+                                <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+                                <p class="mb-2">Drag and drop your file here, or click to browse</p>
+                                <p class="text-muted small">
+                                    Supported formats: JPG, PNG, GIF, MP4, AVI, MOV<br>
+                                    Maximum file size: 16MB
+                                </p>
+                                <input type="file" id="fileInput" name="file" accept="image/*,video/*" 
+                                       class="d-none" required>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="privacyConsent" required>
+                                <label class="form-check-label" for="privacyConsent">
+                                    I understand that my image will be processed locally and not stored. 
+                                    <a href="{{ url_for('privacy') }}" target="_blank">Read our privacy policy</a>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-primary btn-lg px-5" id="analyzeBtn">
+                                <i class="fas fa-search"></i>
+                                Analyze My Emotions
+                            </button>
+                            <div class="mt-3">
+                                <a href="{{ url_for('chat') }}" class="btn btn-success btn-lg px-5 me-3">
+                                    <i class="fas fa-comments"></i>
+                                    Start Mental Wellness Chat
+                                </a>
+                                <a href="{{ url_for('chat') }}" class="btn btn-outline-primary btn-lg px-4">
+                                    <i class="fas fa-camera"></i>
+                                    Camera Analysis
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="resultsSection" class="row mt-5" style="display: none;">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-success text-white">
+                    <h3 class="mb-0">
+                        <i class="fas fa-chart-line"></i>
+                        Analysis Results
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div id="resultsContent">
+                        <!-- Results will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Therapeutic Chat Section -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card shadow-lg border-0 bg-gradient" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="card-body text-white text-center p-5">
+                    <h2 class="display-5 fw-bold mb-4">
+                        <i class="fas fa-heart"></i>
+                        Your Mental Wellness Companion
+                    </h2>
+                    <p class="lead mb-4">
+                        Beyond emotion detection, we provide a caring, therapeutic chat experience that acts like a supportive friend during your difficult moments.
+                    </p>
+                    <div class="row text-center">
+                        <div class="col-md-4 mb-3">
+                            <i class="fas fa-comments fa-3x mb-3"></i>
+                            <h5>Therapeutic Chat</h5>
+                            <p class="small">Get personalized support and guidance from our AI companion</p>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <i class="fas fa-shield-alt fa-3x mb-3"></i>
+                            <h5>Crisis Intervention</h5>
+                            <p class="small">Immediate support and professional resources when you need them most</p>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <i class="fas fa-user-friends fa-3x mb-3"></i>
+                            <h5>24/7 Support</h5>
+                            <p class="small">Always available to listen, console, and guide you through tough times</p>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('chat') }}" class="btn btn-light btn-lg px-5 mt-3">
+                        <i class="fas fa-comments"></i>
+                        Start Therapeutic Chat
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <h2 class="text-center mb-5">Why Choose Mindful Moments?</h2>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-user-secret fa-3x text-primary mb-3"></i>
+                    <h5 class="card-title">Privacy Protected</h5>
+                    <p class="card-text">
+                        Your images are processed locally and never stored. Your privacy is our top priority.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-brain fa-3x text-info mb-3"></i>
+                    <h5 class="card-title">AI-Powered Analysis</h5>
+                    <p class="card-text">
+                        Advanced emotion detection using state-of-the-art machine learning models.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-heart fa-3x text-danger mb-3"></i>
+                    <h5 class="card-title">Culturally Sensitive</h5>
+                    <p class="card-text">
+                        Recommendations tailored for Indian youth, including traditional wellness practices.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Emergency Resources -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="alert alert-warning border-0 shadow-sm">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h5 class="alert-heading mb-2">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Need Immediate Help?
+                        </h5>
+                        <p class="mb-0">
+                            If you're experiencing a mental health crisis, please reach out to professional help immediately.
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <a href="{{ url_for('resources') }}" class="btn btn-warning">
+                            <i class="fas fa-phone"></i>
+                            Emergency Resources
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const uploadForm = document.getElementById('uploadForm');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const resultsSection = document.getElementById('resultsSection');
+    const resultsContent = document.getElementById('resultsContent');
+
+    // File upload handling
+    uploadArea.addEventListener('click', () => fileInput.click());
+    uploadArea.addEventListener('dragover', handleDragOver);
+    uploadArea.addEventListener('drop', handleDrop);
+
+    function handleDragOver(e) {
+        e.preventDefault();
+        uploadArea.classList.add('border-success', 'bg-light');
+    }
+
+    function handleDrop(e) {
+        e.preventDefault();
+        uploadArea.classList.remove('border-success', 'bg-light');
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            updateFileDisplay(files[0]);
+        }
+    }
+
+    fileInput.addEventListener('change', function() {
+        if (this.files.length > 0) {
+            updateFileDisplay(this.files[0]);
+        }
+    });
+
+    function updateFileDisplay(file) {
+        const fileName = file.name;
+        const fileSize = (file.size / 1024 / 1024).toFixed(2);
+        uploadArea.innerHTML = `
+            <i class="fas fa-file-image fa-3x text-success mb-3"></i>
+            <p class="mb-1 fw-bold">${fileName}</p>
+            <p class="text-muted small">${fileSize} MB</p>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetUpload()">
+                <i class="fas fa-times"></i> Remove
+            </button>
+        `;
+    }
+
+    window.resetUpload = function() {
+        fileInput.value = '';
+        uploadArea.innerHTML = `
+            <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+            <p class="mb-2">Drag and drop your file here, or click to browse</p>
+            <p class="text-muted small">
+                Supported formats: JPG, PNG, GIF, MP4, AVI, MOV<br>
+                Maximum file size: 16MB
+            </p>
+        `;
+    };
+
+    // Form submission
+    uploadForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        if (!fileInput.files.length) {
+            alert('Please select a file to upload.');
+            return;
+        }
+
+        if (!document.getElementById('privacyConsent').checked) {
+            alert('Please accept the privacy policy to continue.');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+
+        try {
+            const response = await fetch('/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                displayResults(result);
+            } else {
+                alert('Error: ' + result.error);
+            }
+        } catch (error) {
+            alert('An error occurred while processing your request.');
+            console.error('Error:', error);
+        } finally {
+            analyzeBtn.disabled = false;
+            analyzeBtn.innerHTML = '<i class="fas fa-search"></i> Analyze My Emotions';
+        }
+    });
+
+    function displayResults(result) {
+        const emotions = result.emotions;
+        const recommendations = result.recommendations;
+        
+        let emotionsHtml = '<div class="row mb-4"><div class="col-12"><h5>Detected Emotions:</h5></div>';
+        
+        Object.entries(emotions).forEach(([emotion, confidence]) => {
+            const percentage = (confidence * 100).toFixed(1);
+            const barWidth = Math.min(percentage, 100);
+            emotionsHtml += `
+                <div class="col-md-6 mb-3">
+                    <div class="d-flex justify-content-between">
+                        <span>${emotion}</span>
+                        <span>${percentage}%</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar" role="progressbar" style="width: ${barWidth}%"></div>
+                    </div>
+                </div>
+            `;
+        });
+        emotionsHtml += '</div>';
+
+        let recommendationsHtml = '<div class="row"><div class="col-12"><h5>Personalized Recommendations:</h5></div>';
+        
+        if (recommendations.immediate_actions && recommendations.immediate_actions.length > 0) {
+            recommendationsHtml += `
+                <div class="col-md-6 mb-4">
+                    <h6 class="text-primary">Immediate Actions:</h6>
+                    <ul class="list-unstyled">
+                        ${recommendations.immediate_actions.map(action => `<li><i class="fas fa-check text-success"></i> ${action}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+        }
+
+        if (recommendations.self_help) {
+            Object.entries(recommendations.self_help).forEach(([category, suggestions]) => {
+                recommendationsHtml += `
+                    <div class="col-md-6 mb-4">
+                        <h6 class="text-info">${category.replace('_', ' ').toUpperCase()}:</h6>
+                        <ul class="list-unstyled">
+                            ${suggestions.map(suggestion => `<li><i class="fas fa-lightbulb text-warning"></i> ${suggestion}</li>`).join('')}
+                        </ul>
+                    </div>
+                `;
+            });
+        }
+
+        if (recommendations.professional_help) {
+            recommendationsHtml += `
+                <div class="col-12 mb-4">
+                    <h6 class="text-danger">Professional Support Available:</h6>
+                    <div class="row">
+                        ${recommendations.professional_help.services.map(service => `
+                            <div class="col-md-4 mb-3">
+                                <div class="card border-danger">
+                                    <div class="card-body">
+                                        <h6 class="card-title">${service.name}</h6>
+                                        <p class="card-text small">${service.description}</p>
+                                        <p class="card-text"><strong>Contact:</strong> ${service.contact}</p>
+                                        <p class="card-text"><strong>Available:</strong> ${service.available}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        recommendationsHtml += '</div>';
+
+        resultsContent.innerHTML = emotionsHtml + recommendationsHtml;
+        resultsSection.style.display = 'block';
+        resultsSection.scrollIntoView({ behavior: 'smooth' });
+    }
+});
+</script>
+{% endblock %}
+

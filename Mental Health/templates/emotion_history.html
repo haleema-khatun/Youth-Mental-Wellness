@@ -1,0 +1,618 @@
+{% extends "base.html" %}
+
+{% block title %}Emotion History - Mindful Moments{% endblock %}
+
+{% block content %}
+<div class="container mt-5 pt-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12 text-center">
+            <h1 class="display-4 fw-bold text-primary mb-3">
+                <i class="fas fa-chart-line"></i>
+                Emotion History & Analytics
+            </h1>
+            <p class="lead">
+                Track your emotional patterns over time and gain insights into your mental wellness journey.
+            </p>
+        </div>
+    </div>
+
+    <!-- Controls Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <h5 class="mb-3">
+                                <i class="fas fa-filter"></i>
+                                Filter & Export
+                            </h5>
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <label for="startDate" class="form-label small">Start Date</label>
+                                    <input type="date" class="form-control form-control-sm" id="startDate">
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <label for="endDate" class="form-label small">End Date</label>
+                                    <input type="date" class="form-control form-control-sm" id="endDate">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 text-md-end">
+                            <div class="btn-group" role="group">
+                                <button class="btn btn-outline-primary btn-sm" onclick="loadHistory()">
+                                    <i class="fas fa-sync"></i> Refresh
+                                </button>
+                                <button class="btn btn-outline-success btn-sm" onclick="exportData()">
+                                    <i class="fas fa-download"></i> Export
+                                </button>
+                                <button class="btn btn-outline-danger btn-sm" onclick="clearHistory()">
+                                    <i class="fas fa-trash"></i> Clear
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-calendar-day fa-2x text-primary mb-2"></i>
+                    <h4 class="text-primary" id="totalEntries">0</h4>
+                    <p class="text-muted mb-0">Total Entries</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-smile fa-2x text-success mb-2"></i>
+                    <h4 class="text-success" id="avgHappiness">0%</h4>
+                    <p class="text-muted mb-0">Avg Happiness</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-frown fa-2x text-warning mb-2"></i>
+                    <h4 class="text-warning" id="avgSadness">0%</h4>
+                    <p class="text-muted mb-0">Avg Sadness</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center border-0 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-chart-line fa-2x text-info mb-2"></i>
+                    <h4 class="text-info" id="avgConfidence">0%</h4>
+                    <p class="text-muted mb-0">Avg Confidence</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Charts Section -->
+    <div class="row mb-4">
+        <!-- Emotion Trends Chart -->
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-area"></i>
+                        Emotion Trends Over Time
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <canvas id="emotionTrendsChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Emotion Distribution -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-pie"></i>
+                        Emotion Distribution
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <canvas id="emotionDistributionChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed History Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-table"></i>
+                        Detailed History
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="historyTable">
+                            <thead>
+                                <tr>
+                                    <th>Date & Time</th>
+                                    <th>Dominant Emotion</th>
+                                    <th>Confidence</th>
+                                    <th>Source</th>
+                                    <th>Emotion Breakdown</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody">
+                                <!-- Table rows will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="noDataMessage" class="text-center py-5" style="display: none;">
+                        <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No emotion data available</h5>
+                        <p class="text-muted">Start analyzing your emotions to see your history here.</p>
+                        <a href="{{ url_for('index') }}" class="btn btn-primary">
+                            <i class="fas fa-camera"></i> Start Analysis
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Insights Section -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0">
+                        <i class="fas fa-lightbulb"></i>
+                        Insights & Recommendations
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div id="insightsContent">
+                        <!-- Insights will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let emotionHistory = [];
+    let trendsChart = null;
+    let distributionChart = null;
+    
+    // Initialize charts
+    initCharts();
+    
+    // Load initial data
+    loadHistory();
+    
+    // Set default date range (last 7 days)
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - 7);
+    
+    document.getElementById('endDate').value = endDate.toISOString().split('T')[0];
+    document.getElementById('startDate').value = startDate.toISOString().split('T')[0];
+    
+    function initCharts() {
+        // Initialize trends chart
+        const trendsCtx = document.getElementById('emotionTrendsChart').getContext('2d');
+        trendsChart = new Chart(trendsCtx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [
+                    {
+                        label: 'Happiness',
+                        data: [],
+                        borderColor: '#28a745',
+                        backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Sadness',
+                        data: [],
+                        borderColor: '#ffc107',
+                        backgroundColor: 'rgba(255, 193, 7, 0.1)',
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Anger',
+                        data: [],
+                        borderColor: '#dc3545',
+                        backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Fear',
+                        data: [],
+                        borderColor: '#6f42c1',
+                        backgroundColor: 'rgba(111, 66, 193, 0.1)',
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Neutral',
+                        data: [],
+                        borderColor: '#6c757d',
+                        backgroundColor: 'rgba(108, 117, 125, 0.1)',
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 1
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'top'
+                    }
+                }
+            }
+        });
+        
+        // Initialize distribution chart
+        const distributionCtx = document.getElementById('emotionDistributionChart').getContext('2d');
+        distributionChart = new Chart(distributionCtx, {
+            type: 'doughnut',
+            data: {
+                labels: [],
+                datasets: [{
+                    data: [],
+                    backgroundColor: [
+                        '#28a745', // Happiness
+                        '#ffc107', // Sadness
+                        '#dc3545', // Anger
+                        '#6f42c1', // Fear
+                        '#6c757d', // Neutral
+                        '#17a2b8', // Surprise
+                        '#fd7e14'  // Disgust
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+    
+    async function loadHistory() {
+        try {
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            
+            let url = '/api/emotion_history';
+            const params = new URLSearchParams();
+            if (startDate) {
+                params.append('start_date', new Date(startDate).getTime().toString());
+            }
+            if (endDate) {
+                params.append('end_date', new Date(endDate).getTime().toString());
+            }
+            if (params.toString()) {
+                url += '?' + params.toString();
+            }
+            
+            const response = await fetch(url);
+            const data = await response.json();
+            
+            if (data.success) {
+                emotionHistory = data.history;
+                updateStatistics();
+                updateCharts();
+                updateTable();
+                generateInsights();
+            } else {
+                console.error('Failed to load history:', data.error);
+            }
+        } catch (error) {
+            console.error('Error loading history:', error);
+        }
+    }
+    
+    function updateStatistics() {
+        if (emotionHistory.length === 0) {
+            document.getElementById('totalEntries').textContent = '0';
+            document.getElementById('avgHappiness').textContent = '0%';
+            document.getElementById('avgSadness').textContent = '0%';
+            document.getElementById('avgConfidence').textContent = '0%';
+            return;
+        }
+        
+        document.getElementById('totalEntries').textContent = emotionHistory.length;
+        
+        // Calculate averages
+        let totalHappiness = 0;
+        let totalSadness = 0;
+        let totalConfidence = 0;
+        
+        emotionHistory.forEach(entry => {
+            totalHappiness += entry.emotions.Happiness || 0;
+            totalSadness += entry.emotions.Sadness || 0;
+            totalConfidence += entry.confidence || 0;
+        });
+        
+        const avgHappiness = (totalHappiness / emotionHistory.length * 100).toFixed(1);
+        const avgSadness = (totalSadness / emotionHistory.length * 100).toFixed(1);
+        const avgConfidence = (totalConfidence / emotionHistory.length * 100).toFixed(1);
+        
+        document.getElementById('avgHappiness').textContent = avgHappiness + '%';
+        document.getElementById('avgSadness').textContent = avgSadness + '%';
+        document.getElementById('avgConfidence').textContent = avgConfidence + '%';
+    }
+    
+    function updateCharts() {
+        if (emotionHistory.length === 0) {
+            // Clear charts
+            trendsChart.data.labels = [];
+            trendsChart.data.datasets.forEach(dataset => dataset.data = []);
+            trendsChart.update();
+            
+            distributionChart.data.labels = [];
+            distributionChart.data.datasets[0].data = [];
+            distributionChart.update();
+            return;
+        }
+        
+        // Update trends chart
+        const labels = emotionHistory.map(entry => {
+            const date = new Date(entry.timestamp);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        });
+        
+        const emotions = ['Happiness', 'Sadness', 'Anger', 'Fear', 'Neutral'];
+        emotions.forEach((emotion, index) => {
+            trendsChart.data.datasets[index].data = emotionHistory.map(entry => entry.emotions[emotion] || 0);
+        });
+        
+        trendsChart.data.labels = labels;
+        trendsChart.update();
+        
+        // Update distribution chart
+        const emotionCounts = {};
+        emotionHistory.forEach(entry => {
+            const dominant = entry.dominant_emotion;
+            emotionCounts[dominant] = (emotionCounts[dominant] || 0) + 1;
+        });
+        
+        distributionChart.data.labels = Object.keys(emotionCounts);
+        distributionChart.data.datasets[0].data = Object.values(emotionCounts);
+        distributionChart.update();
+    }
+    
+    function updateTable() {
+        const tbody = document.getElementById('historyTableBody');
+        const noDataMessage = document.getElementById('noDataMessage');
+        
+        if (emotionHistory.length === 0) {
+            tbody.innerHTML = '';
+            noDataMessage.style.display = 'block';
+            return;
+        }
+        
+        noDataMessage.style.display = 'none';
+        
+        tbody.innerHTML = emotionHistory.map(entry => {
+            const date = new Date(entry.timestamp);
+            const emotionEmojis = {
+                'Happiness': '😊',
+                'Sadness': '😢',
+                'Anger': '😠',
+                'Fear': '😨',
+                'Surprise': '😲',
+                'Disgust': '🤢',
+                'Neutral': '😐'
+            };
+            
+            const emotionBreakdown = Object.entries(entry.emotions)
+                .filter(([emotion, score]) => score > 0.1)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3)
+                .map(([emotion, score]) => `${emotion}: ${(score * 100).toFixed(1)}%`)
+                .join(', ');
+            
+            return `
+                <tr>
+                    <td>${date.toLocaleString()}</td>
+                    <td>
+                        <span class="badge bg-primary">
+                            ${emotionEmojis[entry.dominant_emotion] || '😐'} ${entry.dominant_emotion}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar" style="width: ${entry.confidence * 100}%">
+                                ${(entry.confidence * 100).toFixed(1)}%
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge bg-${entry.source === 'realtime' ? 'success' : entry.source === 'batch' ? 'warning' : 'info'}">
+                            ${entry.source}
+                        </span>
+                    </td>
+                    <td class="small">${emotionBreakdown}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" onclick="viewDetails(${entry.timestamp})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+    
+    function generateInsights() {
+        const insightsContent = document.getElementById('insightsContent');
+        
+        if (emotionHistory.length === 0) {
+            insightsContent.innerHTML = '<p class="text-muted">No data available for insights.</p>';
+            return;
+        }
+        
+        const insights = [];
+        
+        // Calculate emotion trends
+        const recentEntries = emotionHistory.slice(-10);
+        const olderEntries = emotionHistory.slice(0, -10);
+        
+        if (recentEntries.length > 0 && olderEntries.length > 0) {
+            const recentHappiness = recentEntries.reduce((sum, entry) => sum + (entry.emotions.Happiness || 0), 0) / recentEntries.length;
+            const olderHappiness = olderEntries.reduce((sum, entry) => sum + (entry.emotions.Happiness || 0), 0) / olderEntries.length;
+            
+            if (recentHappiness > olderHappiness + 0.1) {
+                insights.push({
+                    type: 'positive',
+                    icon: 'fas fa-arrow-up',
+                    title: 'Improving Mood',
+                    message: 'Your happiness levels have increased recently. Keep up the positive activities!'
+                });
+            } else if (recentHappiness < olderHappiness - 0.1) {
+                insights.push({
+                    type: 'warning',
+                    icon: 'fas fa-arrow-down',
+                    title: 'Mood Decline',
+                    message: 'Your happiness levels have decreased recently. Consider reaching out for support.'
+                });
+            }
+        }
+        
+        // Most common emotion
+        const emotionCounts = {};
+        emotionHistory.forEach(entry => {
+            emotionCounts[entry.dominant_emotion] = (emotionCounts[entry.dominant_emotion] || 0) + 1;
+        });
+        
+        const mostCommon = Object.entries(emotionCounts).sort((a, b) => b[1] - a[1])[0];
+        if (mostCommon) {
+            insights.push({
+                type: 'info',
+                icon: 'fas fa-chart-pie',
+                title: 'Most Common Emotion',
+                message: `Your most frequently detected emotion is ${mostCommon[0]} (${mostCommon[1]} times).`
+            });
+        }
+        
+        // Confidence analysis
+        const avgConfidence = emotionHistory.reduce((sum, entry) => sum + entry.confidence, 0) / emotionHistory.length;
+        if (avgConfidence < 0.6) {
+            insights.push({
+                type: 'warning',
+                icon: 'fas fa-exclamation-triangle',
+                title: 'Low Detection Confidence',
+                message: 'Emotion detection confidence is relatively low. Try to ensure good lighting and clear facial expressions.'
+            });
+        }
+        
+        // Display insights
+        if (insights.length === 0) {
+            insightsContent.innerHTML = '<p class="text-muted">Continue tracking your emotions to get personalized insights.</p>';
+        } else {
+            insightsContent.innerHTML = insights.map(insight => `
+                <div class="alert alert-${insight.type === 'positive' ? 'success' : insight.type === 'warning' ? 'warning' : 'info'} border-0 mb-3">
+                    <div class="d-flex align-items-center">
+                        <i class="${insight.icon} fa-2x me-3"></i>
+                        <div>
+                            <h6 class="alert-heading mb-1">${insight.title}</h6>
+                            <p class="mb-0">${insight.message}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+    }
+    
+    function exportData() {
+        if (emotionHistory.length === 0) {
+            alert('No data to export');
+            return;
+        }
+        
+        const csvContent = [
+            ['Timestamp', 'Dominant Emotion', 'Confidence', 'Source', 'Happiness', 'Sadness', 'Anger', 'Fear', 'Surprise', 'Disgust', 'Neutral'].join(','),
+            ...emotionHistory.map(entry => [
+                new Date(entry.timestamp).toISOString(),
+                entry.dominant_emotion,
+                entry.confidence,
+                entry.source,
+                entry.emotions.Happiness || 0,
+                entry.emotions.Sadness || 0,
+                entry.emotions.Anger || 0,
+                entry.emotions.Fear || 0,
+                entry.emotions.Surprise || 0,
+                entry.emotions.Disgust || 0,
+                entry.emotions.Neutral || 0
+            ].join(','))
+        ].join('\n');
+        
+        const blob = new Blob([csvContent], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `emotion_history_${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        window.URL.revokeObjectURL(url);
+    }
+    
+    function clearHistory() {
+        if (confirm('Are you sure you want to clear all emotion history? This action cannot be undone.')) {
+            fetch('/api/emotion_history', {
+                method: 'DELETE'
+            }).then(() => {
+                loadHistory();
+            }).catch(error => {
+                console.error('Error clearing history:', error);
+            });
+        }
+    }
+    
+    function viewDetails(timestamp) {
+        const entry = emotionHistory.find(e => e.timestamp === timestamp);
+        if (entry) {
+            const details = Object.entries(entry.emotions)
+                .map(([emotion, score]) => `${emotion}: ${(score * 100).toFixed(1)}%`)
+                .join('\n');
+            
+            alert(`Emotion Details:\n\n${details}`);
+        }
+    }
+    
+    // Make functions global
+    window.loadHistory = loadHistory;
+    window.exportData = exportData;
+    window.clearHistory = clearHistory;
+    window.viewDetails = viewDetails;
+});
+</script>
+{% endblock %}
+

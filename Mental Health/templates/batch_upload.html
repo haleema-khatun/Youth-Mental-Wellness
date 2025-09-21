@@ -1,0 +1,465 @@
+{% extends "base.html" %}
+
+{% block title %}Batch Emotion Analysis - Mindful Moments{% endblock %}
+
+{% block content %}
+<div class="container mt-5 pt-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12 text-center">
+            <h1 class="display-4 fw-bold text-primary mb-3">
+                <i class="fas fa-layer-group"></i>
+                Batch Emotion Analysis
+            </h1>
+            <p class="lead">
+                Upload multiple images or videos at once for efficient emotion analysis. Perfect for analyzing photo collections or video sequences.
+            </p>
+        </div>
+    </div>
+
+    <!-- Upload Section -->
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">
+                        <i class="fas fa-upload"></i>
+                        Batch Upload
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    <!-- Upload Form -->
+                    <form id="batchUploadForm" enctype="multipart/form-data">
+                        <div class="mb-4">
+                            <label for="batchFileInput" class="form-label fw-bold">
+                                Select Multiple Files
+                            </label>
+                            <div class="upload-area border-2 border-dashed border-primary rounded p-4 text-center" 
+                                 id="batchUploadArea">
+                                <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+                                <p class="mb-2">Drag and drop multiple files here, or click to browse</p>
+                                <p class="text-muted small">
+                                    Supported formats: JPG, PNG, GIF, MP4, AVI, MOV<br>
+                                    Maximum 10 files per batch, 16MB per file
+                                </p>
+                                <input type="file" id="batchFileInput" name="files" accept="image/*,video/*" 
+                                       class="d-none" multiple required>
+                            </div>
+                        </div>
+                        
+                        <!-- Selected Files Display -->
+                        <div id="selectedFiles" class="mb-4" style="display: none;">
+                            <h6 class="text-muted mb-3">Selected Files:</h6>
+                            <div id="fileList" class="list-group">
+                                <!-- File list will be populated here -->
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="batchPrivacyConsent" required>
+                                <label class="form-check-label" for="batchPrivacyConsent">
+                                    I understand that my files will be processed locally and not stored. 
+                                    <a href="{{ url_for('privacy') }}" target="_blank">Read our privacy policy</a>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-primary btn-lg px-5" id="batchAnalyzeBtn">
+                                <i class="fas fa-search"></i>
+                                Analyze All Files
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress Section -->
+    <div id="progressSection" class="row mt-4" style="display: none;">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-tasks"></i>
+                        Processing Progress
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between">
+                            <span id="progressText">Processing files...</span>
+                            <span id="progressPercent">0%</span>
+                        </div>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                 id="progressBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div id="processingDetails" class="small text-muted">
+                        <!-- Processing details will be shown here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="batchResultsSection" class="row mt-4" style="display: none;">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-chart-bar"></i>
+                        Batch Analysis Results
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Summary Statistics -->
+                    <div class="row mb-4">
+                        <div class="col-md-3 mb-3">
+                            <div class="card text-center border-0 bg-light">
+                                <div class="card-body">
+                                    <i class="fas fa-file fa-2x text-primary mb-2"></i>
+                                    <h4 class="text-primary" id="totalFiles">0</h4>
+                                    <p class="text-muted mb-0">Total Files</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card text-center border-0 bg-light">
+                                <div class="card-body">
+                                    <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                                    <h4 class="text-success" id="processedFiles">0</h4>
+                                    <p class="text-muted mb-0">Processed</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card text-center border-0 bg-light">
+                                <div class="card-body">
+                                    <i class="fas fa-exclamation-triangle fa-2x text-warning mb-2"></i>
+                                    <h4 class="text-warning" id="errorFiles">0</h4>
+                                    <p class="text-muted mb-0">Errors</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card text-center border-0 bg-light">
+                                <div class="card-body">
+                                    <i class="fas fa-user fa-2x text-info mb-2"></i>
+                                    <h4 class="text-info" id="facesDetected">0</h4>
+                                    <p class="text-muted mb-0">Faces Detected</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detailed Results -->
+                    <div id="batchResultsContent">
+                        <!-- Results will be populated here -->
+                    </div>
+
+                    <!-- Export Options -->
+                    <div class="text-center mt-4">
+                        <button class="btn btn-outline-success" onclick="exportBatchResults()">
+                            <i class="fas fa-download"></i> Export Results
+                        </button>
+                        <button class="btn btn-outline-primary" onclick="viewInHistory()">
+                            <i class="fas fa-chart-line"></i> View in History
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Section -->
+    <div id="errorSection" class="row mt-4" style="display: none;">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0">
+                        <i class="fas fa-exclamation-circle"></i>
+                        Processing Errors
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div id="errorContent">
+                        <!-- Errors will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadArea = document.getElementById('batchUploadArea');
+    const fileInput = document.getElementById('batchFileInput');
+    const uploadForm = document.getElementById('batchUploadForm');
+    const analyzeBtn = document.getElementById('batchAnalyzeBtn');
+    const selectedFiles = document.getElementById('selectedFiles');
+    const fileList = document.getElementById('fileList');
+    const progressSection = document.getElementById('progressSection');
+    const resultsSection = document.getElementById('batchResultsSection');
+    const errorSection = document.getElementById('errorSection');
+    
+    let selectedFilesList = [];
+    
+    // File upload handling
+    uploadArea.addEventListener('click', () => fileInput.click());
+    uploadArea.addEventListener('dragover', handleDragOver);
+    uploadArea.addEventListener('drop', handleDrop);
+    
+    function handleDragOver(e) {
+        e.preventDefault();
+        uploadArea.classList.add('border-success', 'bg-light');
+    }
+    
+    function handleDrop(e) {
+        e.preventDefault();
+        uploadArea.classList.remove('border-success', 'bg-light');
+        const files = Array.from(e.dataTransfer.files);
+        handleFileSelection(files);
+    }
+    
+    fileInput.addEventListener('change', function() {
+        const files = Array.from(this.files);
+        handleFileSelection(files);
+    });
+    
+    function handleFileSelection(files) {
+        // Filter valid files
+        const validFiles = files.filter(file => {
+            const ext = file.name.split('.').pop().toLowerCase();
+            return ['jpg', 'jpeg', 'png', 'gif', 'mp4', 'avi', 'mov'].includes(ext);
+        });
+        
+        if (validFiles.length === 0) {
+            alert('No valid files selected. Please select image or video files.');
+            return;
+        }
+        
+        if (validFiles.length > 10) {
+            alert('Maximum 10 files allowed per batch. Please select fewer files.');
+            return;
+        }
+        
+        selectedFilesList = validFiles;
+        displaySelectedFiles();
+    }
+    
+    function displaySelectedFiles() {
+        if (selectedFilesList.length === 0) {
+            selectedFiles.style.display = 'none';
+            return;
+        }
+        
+        selectedFiles.style.display = 'block';
+        fileList.innerHTML = selectedFilesList.map((file, index) => {
+            const fileSize = (file.size / 1024 / 1024).toFixed(2);
+            const fileIcon = file.type.startsWith('video/') ? 'fas fa-video' : 'fas fa-image';
+            
+            return `
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <i class="${fileIcon} me-2"></i>
+                        <span class="fw-bold">${file.name}</span>
+                        <small class="text-muted ms-2">(${fileSize} MB)</small>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeFile(${index})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    window.removeFile = function(index) {
+        selectedFilesList.splice(index, 1);
+        displaySelectedFiles();
+        
+        // Update file input
+        const dt = new DataTransfer();
+        selectedFilesList.forEach(file => dt.items.add(file));
+        fileInput.files = dt.files;
+    };
+    
+    // Form submission
+    uploadForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        if (selectedFilesList.length === 0) {
+            alert('Please select files to upload.');
+            return;
+        }
+        
+        if (!document.getElementById('batchPrivacyConsent').checked) {
+            alert('Please accept the privacy policy to continue.');
+            return;
+        }
+        
+        const formData = new FormData();
+        selectedFilesList.forEach(file => {
+            formData.append('files', file);
+        });
+        
+        analyzeBtn.disabled = true;
+        analyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+        
+        // Show progress section
+        progressSection.style.display = 'block';
+        resultsSection.style.display = 'none';
+        errorSection.style.display = 'none';
+        
+        // Simulate progress (since we can't get real-time progress from server)
+        simulateProgress();
+        
+        try {
+            const response = await fetch('/batch_upload', {
+                method: 'POST',
+                body: formData
+            });
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                displayBatchResults(result);
+            } else {
+                displayError(result.error);
+            }
+        } catch (error) {
+            displayError('An error occurred while processing your request.');
+            console.error('Error:', error);
+        } finally {
+            analyzeBtn.disabled = false;
+            analyzeBtn.innerHTML = '<i class="fas fa-search"></i> Analyze All Files';
+            progressSection.style.display = 'none';
+        }
+    });
+    
+    function simulateProgress() {
+        let progress = 0;
+        const interval = setInterval(() => {
+            progress += Math.random() * 15;
+            if (progress > 90) progress = 90;
+            
+            document.getElementById('progressBar').style.width = progress + '%';
+            document.getElementById('progressPercent').textContent = Math.round(progress) + '%';
+            document.getElementById('progressText').textContent = `Processing files... ${Math.round(progress)}%`;
+            
+            if (progress >= 90) {
+                clearInterval(interval);
+            }
+        }, 200);
+    }
+    
+    function displayBatchResults(result) {
+        const { processed_count, total_files, results, errors } = result;
+        
+        // Update statistics
+        document.getElementById('totalFiles').textContent = total_files;
+        document.getElementById('processedFiles').textContent = processed_count;
+        document.getElementById('errorFiles').textContent = errors.length;
+        document.getElementById('facesDetected').textContent = results.filter(r => r.face_detected).length;
+        
+        // Display results
+        const resultsContent = document.getElementById('batchResultsContent');
+        resultsContent.innerHTML = results.map((fileResult, index) => {
+            const emotions = fileResult.emotions;
+            const dominantEmotion = fileResult.dominant_emotion;
+            const confidence = fileResult.confidence;
+            
+            const emotionEmojis = {
+                'Happiness': '😊',
+                'Sadness': '😢',
+                'Anger': '😠',
+                'Fear': '😨',
+                'Surprise': '😲',
+                'Disgust': '🤢',
+                'Neutral': '😐'
+            };
+            
+            return `
+                <div class="card mb-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">
+                            <i class="fas fa-file"></i> ${fileResult.filename}
+                        </h6>
+                        <div>
+                            <span class="badge bg-${fileResult.face_detected ? 'success' : 'warning'} me-2">
+                                ${fileResult.face_detected ? 'Face Detected' : 'No Face'}
+                            </span>
+                            <span class="badge bg-primary">
+                                ${emotionEmojis[dominantEmotion] || '😐'} ${dominantEmotion}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-muted">Emotion Breakdown:</h6>
+                                ${Object.entries(emotions).map(([emotion, score]) => `
+                                    <div class="mb-2">
+                                        <div class="d-flex justify-content-between">
+                                            <span>${emotion}</span>
+                                            <span>${(score * 100).toFixed(1)}%</span>
+                                        </div>
+                                        <div class="progress" style="height: 6px;">
+                                            <div class="progress-bar" style="width: ${score * 100}%"></div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-muted">Recommendations:</h6>
+                                <ul class="list-unstyled small">
+                                    ${fileResult.recommendations.immediate_actions ? 
+                                        fileResult.recommendations.immediate_actions.slice(0, 3).map(action => 
+                                            `<li><i class="fas fa-check text-success"></i> ${action}</li>`
+                                        ).join('') : 
+                                        '<li class="text-muted">No specific recommendations</li>'
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        // Show errors if any
+        if (errors.length > 0) {
+            displayError(errors.join('<br>'));
+        }
+        
+        resultsSection.style.display = 'block';
+    }
+    
+    function displayError(errorMessage) {
+        const errorContent = document.getElementById('errorContent');
+        errorContent.innerHTML = `<div class="alert alert-danger">${errorMessage}</div>`;
+        errorSection.style.display = 'block';
+    }
+    
+    function exportBatchResults() {
+        // Implementation for exporting batch results
+        alert('Export functionality will be implemented');
+    }
+    
+    function viewInHistory() {
+        window.location.href = '/emotion_history';
+    }
+    
+    // Make functions global
+    window.exportBatchResults = exportBatchResults;
+    window.viewInHistory = viewInHistory;
+});
+</script>
+{% endblock %}
