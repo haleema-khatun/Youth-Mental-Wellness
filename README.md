@@ -245,12 +245,6 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 **Important**: This application is not a substitute for professional mental health care. If you're experiencing persistent mental health concerns, please consult with a qualified mental health professional.
 
-## 🆘 Emergency Resources
-
-If you're in crisis, please contact:
-- **National Suicide Prevention Helpline**: 1800-273-8255
-- **Vandrevala Foundation**: 1860-2662-345
-- **Emergency Services**: 100 (Police), 101 (Fire), 102 (Ambulance)
 
 ## 📞 Support
 
