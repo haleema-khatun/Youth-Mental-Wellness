@@ -123,14 +123,6 @@ UPLOAD_FOLDER=temp_uploads
 - File type and size restrictions
 - Automatic cleanup of temporary files
 
-## 🎯 Wellness Resources
-
-### Professional Support
-
-- **Vandrevala Foundation**: 1860-2662-345 (24/7)
-- **iCall Psychosocial Helpline**: 9152987821
-- **Sneha Foundation**: 044-24640050 (24/7)
-
 ### Self-Help Categories
 
 - Meditation & Mindfulness
